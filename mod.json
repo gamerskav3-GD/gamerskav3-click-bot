@@ -1,0 +1,11 @@
+{
+    "geode": "6.1.0",
+    "gd": {
+        "android": "2.2091"
+    },
+    "version": "v1.0.0",
+    "id": "gamerskav3.gcb-mobile",
+    "name": "GCB Mobile",
+    "developer": "gamerskav3",
+    "description": "Mobile click sounds for Geometry Dash."
+}
