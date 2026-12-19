@@ -1,5 +1,6 @@
-# GCB Mobile
-
+# GCB Mobile Changelog
 ## v1.0.0
-- Migrated the mod identity to GCB Mobile.
-- Added the GCB Mobile icon and floating-button logo.
+
+* Initial release
+* Rebranded to GCB Mobile
+* Updated logo and floating menu button

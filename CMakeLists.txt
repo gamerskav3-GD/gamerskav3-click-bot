@@ -5,7 +5,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(gcb-mobile VERSION 1.0.0)
 
-add_library(${PROJECT_NAME} SHARED src/main.cpp src/Clickpack.cpp src/Menu.cpp src/Db.cpp)
+add_library(${PROJECT_NAME} SHARED src/main.cpp src/Clickpack.cpp src/Menu.cpp src/Db.cpp src/Mixer.cpp)
 
 if (NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "GEODE_SDK is not defined")
@@ -17,4 +17,4 @@ setup_geode_mod(${PROJECT_NAME})
 set(IMGUI_VERSION "v1.92.3")
 set(IMGUI_ILL_HANDLE_TOUCHES ON CACHE BOOL "" FORCE)
 CPMAddPackage("gh:matcool/gd-imgui-cocos#934958c68b1f050a8976d893584fa71368c1df1f")
-target_link_libraries(${PROJECT_NAME} imgui-cocos)
+target_link_libraries(${PROJECT_NAME} imgui-cocos ${CMAKE_DL_LIBS})
