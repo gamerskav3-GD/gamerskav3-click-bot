@@ -70,6 +70,39 @@ static void clampBtn() {
     s_btnPos.x = std::clamp(s_btnPos.x, r, size.x - r);
     s_btnPos.y = std::clamp(s_btnPos.y, r, size.y - r);
 }
+// Set to true to also make kLogoKey (0xRRGGBB) transparent.
+static constexpr bool kLogoKeyEnabled = false;
+static constexpr uint32_t kLogoKey = 0xFFFFFF;
+static constexpr int kLogoKeyTolerance = 0;
+
+static ImTextureID loadKeyedLogo(std::string const& path) {
+    auto* img = new CCImage();
+    if (!img->initWithImageFile(path.c_str())) { img->release(); return 0; }
+
+    int w = img->getWidth(), h = img->getHeight();
+    unsigned char const* src = img->getData();
+    int bpp = img->hasAlpha() ? 4 : 3;
+
+    int kr = (kLogoKey >> 16) & 0xFF, kg = (kLogoKey >> 8) & 0xFF, kb = kLogoKey & 0xFF;
+    std::vector<unsigned char> px(static_cast<size_t>(w) * h * 4);
+    for (size_t i = 0; i < static_cast<size_t>(w) * h; i++) {
+        unsigned char r = src[i * bpp], g = src[i * bpp + 1], b = src[i * bpp + 2];
+        unsigned char a = bpp == 4 ? src[i * bpp + 3] : 255;
+        if (kLogoKeyEnabled &&
+            std::abs(r - kr) <= kLogoKeyTolerance &&
+            std::abs(g - kg) <= kLogoKeyTolerance &&
+            std::abs(b - kb) <= kLogoKeyTolerance) a = 0;
+        px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b; px[i * 4 + 3] = a;
+    }
+    img->release();
+
+    auto* tex = new CCTexture2D();
+    if (!tex->initWithData(px.data(), kCCTexture2DPixelFormat_RGBA8888, w, h, CCSize(w, h))) {
+        tex->release();
+        return 0;
+    }
+    return (ImTextureID)(intptr_t)tex->getName();
+}
 
 static void draw() {
     auto play = PlayLayer::get();
@@ -86,17 +119,15 @@ static void draw() {
     auto* list = ImGui::GetForegroundDrawList();
     float r = btnRadius();
 
-    if (!s_logoTried) {
+       if (!s_logoTried) {
         s_logoTried = true;
-        auto path = (Mod::get()->getResourcesDir() / "logo.png").string();
-        if (auto* tex = CCTextureCache::sharedTextureCache()->addImage(path.c_str(), false)) {
-            s_logoTex = (ImTextureID)(intptr_t)tex->getName();
-        }
-    }
+        s_logoTex = loadKeyedLogo(pathToUtf8(Mod::get()->getResourcesDir() / "logo.png"));
+       }
     if (s_logoTex) {
         ImVec2 pmin = { s_btnPos.x - r, s_btnPos.y - r };
         ImVec2 pmax = { s_btnPos.x + r, s_btnPos.y + r };
-        list->AddImage(s_logoTex, pmin, pmax, ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, s_open ? 255 : 230));
+              list->AddImageRounded(s_logoTex, pmin, pmax, ImVec2(0, 0), ImVec2(1, 1),
+            IM_COL32(255, 255, 255, s_open ? 255 : 230), r * 0.42f);
     }
     
     if (!s_open) { s_menuRect = { 0, 0, 0, 0 }; return; }
@@ -321,7 +352,7 @@ class $modify(GcbTouchDispatcher, CCTouchDispatcher) {
             float dx = pos.x - s_btnPos.x, dy = pos.y - s_btnPos.y;
             bool inMenu = s_open && pos.x >= s_menuRect.x && pos.x <= s_menuRect.x + s_menuRect.z &&
                 pos.y >= s_menuRect.y && pos.y <= s_menuRect.y + s_menuRect.w;
-            if (s_btnVisible && dx * dx + dy * dy <= r * r) {
+                        if (s_btnVisible && std::abs(dx) <= r && std::abs(dy) <= r) {
                 mode = Button; activeTouch = touch; start = last = pos; moved = false;
                 grab = { s_btnPos.x - pos.x, s_btnPos.y - pos.y }; // keep the button under the finger, no jump
                 return;
