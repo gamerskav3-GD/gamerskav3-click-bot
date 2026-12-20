@@ -1,0 +1,133 @@
+name: Build
+
+on:
+push:
+workflow_dispatch:
+
+jobs:
+
+Mixer test for the Android64 build
+
+test-mixer-android64:
+runs-on: ubuntu-24.04-arm
+steps:
+- uses: actions/checkout@v4
+- name: Build and run the mixer tests (64-bit ARM)
+run: |
+echo "### Mixer test: Android64 (ARM64)" >> "$GITHUB_STEP_SUMMARY"
+g++ -std=c++20 -O1 -fsanitize=address,undefined -DMIXER_TEST -Isrc src/Mixer.cpp tests/mixer_test.cpp -o mixer_test
+./mixer_test | tee -a "$GITHUB_STEP_SUMMARY"
+
+Mixer test for the Android32 build
+
+test-mixer-android32:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- name: Install 32-bit compiler support
+run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
+- name: Build and run the mixer tests (32-bit)
+run: |
+echo "### Mixer test: Android32 (32-bit)" >> "$GITHUB_STEP_SUMMARY"
+g++ -m32 -std=c++20 -O1 -DMIXER_TEST -Isrc src/Mixer.cpp tests/mixer_test.cpp -o mixer_test
+./mixer_test | tee -a "$GITHUB_STEP_SUMMARY"
+
+build-android32:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- uses: geode-sdk/build-geode-mod@main
+with:
+target: Android32
+combine: true
+
+build-android64:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- uses: geode-sdk/build-geode-mod@main
+with:
+target: Android64
+combine: true
+
+Package Android32 separately
+
+package-android32:
+needs: [build-android32, test-mixer-android32]
+runs-on: ubuntu-latest
+steps:
+- uses: actions/download-artifact@v4
+with:
+name: geode-build-android32
+path: build-32
+
+  - name: Extract the Android32 .geode file
+    run: |
+      mkdir -p out
+      f=$(find build-32 -name '*.geode' | head -n 1)
+      [ -n "$f" ] || { echo "No .geode file found"; ls -R build-32; exit 1; }
+      cp "$f" out/gcb-mobile-android32.geode
+      {
+        echo "## Android32 build finished"
+        echo ""
+        echo "Download \`gcb-mobile-android32.geode\` from **Artifacts** at the bottom of the run page. It is not zipped."
+      } >> "$GITHUB_STEP_SUMMARY"
+
+  - uses: actions/upload-artifact@v7
+    with:
+      path: out/gcb-mobile-android32.geode
+      archive: false
+
+Merge Android32 + Android64 into one combined Geode file
+
+package-combined:
+needs: [build-android32, build-android64, test-mixer-android32, test-mixer-android64]
+runs-on: ubuntu-latest
+steps:
+- uses: actions/download-artifact@v4
+with:
+name: geode-build-android32
+path: build-32
+
+  - uses: actions/download-artifact@v4
+    with:
+      name: geode-build-android64
+      path: build-64
+
+  - name: Download the Geode CLI
+    uses: robinraju/release-downloader@v1.13
+    with:
+      repository: geode-sdk/cli
+      latest: true
+      tarBall: false
+      zipBall: false
+      fileName: "*-linux.zip"
+      extract: true
+      out-file-path: cli
+
+  - name: Merge Android32 + Android64
+    run: |
+      f32=$(find build-32 -name '*.geode' | head -n 1)
+      f64=$(find build-64 -name '*.geode' | head -n 1)
+
+      [ -n "$f32" ] || { echo "No Android32 .geode found"; ls -R build-32; exit 1; }
+      [ -n "$f64" ] || { echo "No Android64 .geode found"; ls -R build-64; exit 1; }
+
+      chmod +x cli/geode
+      mkdir -p out
+
+      cp "$f32" out/gamerskav3.gcb.mobile.geode
+
+      ./cli/geode package merge --zstd --optimize-pngs out/gamerskav3.gcb.mobile.geode "$f64"
+
+      {
+        echo "## Combined build finished (Android32 + Android64)"
+        echo ""
+        echo "Download \`gamerskav3.gcb.mobile.geode\` from **Artifacts** at the bottom of the run page. It is not zipped."
+      } >> "$GITHUB_STEP_SUMMARY"
+
+  - uses: actions/upload-artifact@v7
+    with:
+      name: gamerskav3.gcb.mobile
+      path: out/gamerskav3.gcb.mobile.geode
+      archive: false
