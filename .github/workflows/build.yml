@@ -73,10 +73,10 @@ jobs:
             echo "Download \`gcb-mobile-android32.geode\` from **Artifacts** at the bottom of the run page. It is not zipped."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: gcb-mobile-android32
           path: out/gcb-mobile-android32.geode
+          archive: false
 
   package-combined:
     needs: [build-android32, build-android64, test-mixer-android32, test-mixer-android64]
@@ -136,12 +136,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: gamerskav3.gcb.mobile
           path: out/gamerskav3.gcb.mobile.geode
+          archive: false
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gamerskav3.gcb.mobile-extracted
           path: extracted
