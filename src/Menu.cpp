@@ -10,7 +10,7 @@ static bool s_open = false;
 static ImVec2 s_btnPos = { -1, -1 };      // centre of the round button (frame coordinates, the pixel kind)
 static ImVec4 s_menuRect = { 0, 0, 0, 0 }; // x, y, width, height of the open menu (stored in x, y, z, w, because ImVec4 has no manners)
 static bool s_btnVisible = false;
-static ImTextureID s_logoTex = nullptr;   // GCB Mobile logo for the floating button
+static ImTextureID s_logoTex = 0;   // GCB Mobile logo for the floating button
 static bool s_logoTried = false;
 static float s_scrollVel = 0.f;      // kinetic scrolling, in lines per second (the "wheeee" after you let go)
 static bool s_clearHover = false;
@@ -86,7 +86,7 @@ static void draw() {
     // draw the GCB Mobile logo inside the circle (fallback to "GCB" text if texture missing)
     if (!s_logoTried) {
         s_logoTried = true;
-        auto path = utils::string::pathToString(Mod::get()->getResourcesDir() / "logo.png");
+        auto path = (Mod::get()->getResourcesDir() / "logo.png").string();
         if (auto* tex = CCTextureCache::sharedTextureCache()->addImage(path.c_str(), false)) {
             s_logoTex = (ImTextureID)(intptr_t)tex->getName();
         }
@@ -131,7 +131,7 @@ static void draw() {
         s_packs.clear();
         std::error_code ec;
         for (auto const& entry : std::filesystem::directory_iterator(packRoot(), ec)) {
-            if (entry.is_directory(ec)) s_packs.push_back(utils::string::pathToString(entry.path().filename()));
+            if (entry.is_directory(ec)) s_packs.push_back(entry.path().filename().string());
         }
         std::sort(s_packs.begin(), s_packs.end());
     }
@@ -194,7 +194,7 @@ static void draw() {
             ImGui::Text("%d sounds loaded", soundCount());
             if (ImGui::Button("Reload")) reloadPack();
             ImGui::SameLine();
-            if (ImGui::Button("Open folder")) utils::file::openFolder(utils::string::pathToString(packRoot()));
+            if (ImGui::Button("Open folder")) utils::file::openFolder(packRoot().string());
             drawClickpackDb();
             ImGui::EndTabItem();
         }
