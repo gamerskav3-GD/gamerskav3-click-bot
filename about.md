@@ -9,9 +9,8 @@ The goal is simple: smooth click sounds, proper audio playback, and support for 
 ## Features
 
 - **Smooth Click Sounds** — Enjoy smooth clickpack playback, even at high CPS. No more clicks sounding like a broken printer.
-- **Music Preservation** — Keeps your level music playing alongside click sounds, even when a click bot is doing hundreds of clicks. The song shouldn't have to suffer just because the bot is busy!
+- **Music Compatibility** — Click sounds won't interrupt or make your level music disappear, even during high-CPS click bot playback. No click sound limits required!
 - **Bot Support** — Click sounds can play during click bot playback too. Your bot clicks deserve sound effects as well.
-- **Works Without Level Music** — Click sounds aren't limited to levels with music. No music? Your clicks can still make some noise!
 
 ## Credits
 
