@@ -5,7 +5,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(gcb-mobile VERSION 1.0.0)
 
-add_library(${PROJECT_NAME} SHARED src/main.cpp src/Clickpack.cpp src/Menu.cpp src/Db.cpp src/Mixer.cpp)
+add_library(${PROJECT_NAME} SHARED src/Main.cpp src/Clickpack.cpp src/Menu.cpp src/Db.cpp src/Mixer.cpp)
 
 if (NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "GEODE_SDK is not defined")
