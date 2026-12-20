@@ -17,7 +17,7 @@ The goal is simple: smooth click sounds, proper audio playback, and support for 
 - Developer: Gamerskav3
 - Clickpack Database: [ZCB Clickpack Database](https://github.com/zeozeozeo/clickpack-db) by zeozeozeo.
 - inspired by zcb (zeozeozeo click bot) 
--borrowed a little code from zcb live/addapted it
+- borrowed a little code from zcb live/addapted it
 
 Made for mobile players, high-CPS enjoyers, and click bot enthusiasts.
 
