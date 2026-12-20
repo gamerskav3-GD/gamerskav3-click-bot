@@ -52,7 +52,7 @@ static bool safeZipPath(std::string entry, std::filesystem::path& relative) {
     relative = std::filesystem::path(entry).lexically_normal();
     if (relative.empty() || relative.is_absolute() || relative.has_root_name()) return false;
     for (auto const& part : relative) {
-        auto component = part.string();
+        auto component = utils::string::pathToString(part);
         if (component.empty() || component == "." || component == "..") return false;
     }
     return true;
@@ -82,7 +82,7 @@ static bool extractZip(std::filesystem::path const& zip, std::filesystem::path c
     auto archiveBytes = std::filesystem::file_size(zip, ec);
     if (ec || archiveBytes > 128ull * 1024ull * 1024ull) return false;
 
-    auto unzipResult = utils::file::Unzip::create(zip.string());
+    auto unzipResult = utils::file::Unzip::create(utils::string::pathToString(zip));
     if (unzipResult.isErr()) return false;
     auto& unzip = unzipResult.unwrap();
 
@@ -104,7 +104,7 @@ static bool extractZip(std::filesystem::path const& zip, std::filesystem::path c
     uintmax_t extractedBytes = 0;
     constexpr uintmax_t maxExtractedBytes = 512ull * 1024ull * 1024ull;
     for (auto const& entry : entries) {
-        auto raw = entry.string();
+        auto raw = utils::string::pathToString(entry);
         if (raw.empty() || raw.back() == '/' || raw.back() == '\\') continue;
 
         std::filesystem::path relative;
@@ -126,7 +126,7 @@ static bool extractZip(std::filesystem::path const& zip, std::filesystem::path c
             log::warn("Rejected clickpack ZIP parent outside extraction root: {}", raw);
             return fail();
         }
-        if (unzip.extractTo(raw, target.string()).isErr()) return fail();
+        if (unzip.extractTo(raw, utils::string::pathToString(target)).isErr()) return fail();
         auto status = std::filesystem::symlink_status(target, ec);
         if (ec || std::filesystem::is_symlink(status)) {
             log::warn("Rejected symlink in clickpack ZIP: {}", raw);
@@ -149,8 +149,8 @@ static void download(std::string name, std::string url) {
     }
     showToast("Downloading " + name + "...", NotificationIcon::Loading);
     s_listZip.spawn(web::WebRequest().get(url), [name](web::WebResponse res) {
-        auto zip = std::filesystem::path(Mod::get()->getSaveDir().string()) / "download.zip";
-        bool ok = res.ok() && res.into(zip.string()).isOk() && extractZip(zip, packRoot() / clean(name));
+        auto zip = Mod::get()->getSaveDir() / "download.zip";
+        bool ok = res.ok() && res.into(utils::string::pathToString(zip)).isOk() && extractZip(zip, packRoot() / clean(name));
         std::error_code ec;
         std::filesystem::remove(zip, ec);
         if (!ok) {
@@ -174,14 +174,14 @@ void drawClickpackDb() {
     static std::string lastFilter = "\x01";
     static size_t lastCount = 0;
     std::string filter = s_filter;
-    for (auto& c : filter) c = std::tolower(c);
+    for (auto& c : filter) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (filter != lastFilter || lastCount != s_entries.size()) {
         lastFilter = filter;
         lastCount = s_entries.size();
         shown.clear();
         for (size_t i = 0; i < s_entries.size(); i++) {
             std::string name = s_entries[i].first;
-            for (auto& c : name) c = std::tolower(c);
+            for (auto& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             if (filter.empty() || name.find(filter) != std::string::npos) shown.push_back(static_cast<int>(i));
         }
     }

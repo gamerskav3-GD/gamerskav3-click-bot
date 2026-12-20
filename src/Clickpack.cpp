@@ -10,7 +10,7 @@ namespace fs = std::filesystem;
 // "soft_clicks", "Soft Click" -> "softclick" (we are not picky about folder names, ZCB packs are chaos)
 static std::string normalize(fs::path const& path) {
     std::string out;
-    for (unsigned char c : path.filename().string()) {
+    for (unsigned char c : utils::string::pathToString(path.filename())) {
         if (std::isalpha(c)) out += static_cast<char>(std::tolower(c));
     }
     if (!out.empty() && out.back() == 's') out.pop_back();
@@ -21,7 +21,7 @@ static std::string normalize(fs::path const& path) {
 static SamplePtr decode(fs::path const& path) {
     auto system = FMODAudioEngine::sharedEngine()->m_system;
     FMOD::Sound* snd = nullptr;
-    if (system->createSound(path.string().c_str(), FMOD_CREATESAMPLE | FMOD_LOOP_OFF, nullptr, &snd) != FMOD_OK || !snd) return nullptr;
+    auto pathString = utils::string::pathToString(path);\n    if (system->createSound(pathString.c_str(), FMOD_CREATESAMPLE | FMOD_LOOP_OFF, nullptr, &snd) != FMOD_OK || !snd) return nullptr;
 
     FMOD_SOUND_TYPE type;
     FMOD_SOUND_FORMAT format;
@@ -124,7 +124,7 @@ static void loadFiles(fs::path const& dir, std::vector<SamplePtr>& out) {
     for (auto const& entry : fs::directory_iterator(dir, ec)) {
         if (!entry.is_regular_file(ec)) continue;
         if (auto sample = decode(entry.path())) out.push_back(std::move(sample));
-        else log::warn("Could not load {}", entry.path().string());
+        else log::warn("Could not load {}", utils::string::pathToString(entry.path()));
     }
 }
 

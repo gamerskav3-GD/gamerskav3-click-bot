@@ -43,7 +43,7 @@ static int64_t clickTime(int button, bool down, bool p2) {
     return real;
 }
 
-std::filesystem::path packRoot() { return std::filesystem::path(Mod::get()->getConfigDir().string()) / "clickpacks"; }
+std::filesystem::path packRoot() { return Mod::get()->getConfigDir() / "clickpacks"; }
 
 int soundCount() {
     size_t total = 0;

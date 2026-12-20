@@ -279,24 +279,22 @@ bool mixer::start() {
     stop();
     g_dead = false;
     g_prevCb = 0;
-    for (int sharing : { AAUDIO_SHARING_MODE_EXCLUSIVE, AAUDIO_SHARING_MODE_SHARED }) {
-        AAudioStreamBuilder* b = nullptr;
-        if (g_api.create(&b) != AAUDIO_OK) return false;
-        g_api.setDirection(b, AAUDIO_DIRECTION_OUTPUT);
-        g_api.setPerf(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-        g_api.setShare(b, sharing);
-        g_api.setFormat(b, AAUDIO_FORMAT_PCM_FLOAT);
-        g_api.setChannels(b, 2);
-        g_api.setData(b, onData, nullptr);
-        g_api.setErr(b, onError, nullptr);
-        auto result = g_api.open(b, &g_stream);
-        g_api.del(b);
-        if (result == AAUDIO_OK) {
-            g_exclusive = sharing == AAUDIO_SHARING_MODE_EXCLUSIVE;
-            break;
-        }
-        g_stream = nullptr;
-    }
+    // Shared mode allows Android to mix this stream with other audio streams.
+    // Do not request exclusive mode: it can prevent the game's audio stream from
+    // sharing the output device on some devices.
+    AAudioStreamBuilder* b = nullptr;
+    if (g_api.create(&b) != AAUDIO_OK) return false;
+    g_api.setDirection(b, AAUDIO_DIRECTION_OUTPUT);
+    g_api.setPerf(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
+    g_api.setShare(b, AAUDIO_SHARING_MODE_SHARED);
+    g_api.setFormat(b, AAUDIO_FORMAT_PCM_FLOAT);
+    g_api.setChannels(b, 2);
+    g_api.setData(b, onData, nullptr);
+    g_api.setErr(b, onError, nullptr);
+    auto result = g_api.open(b, &g_stream);
+    g_api.del(b);
+    if (result != AAUDIO_OK) g_stream = nullptr;
+    g_exclusive = false;
     if (!g_stream) return false;
     g_rate = g_api.getRate(g_stream);
     g_burstFrames = std::max(1, g_api.getBurst(g_stream));
@@ -325,7 +323,7 @@ void mixer::setBurst(int bursts) {
 std::string mixer::status() {
     if (!g_stream) return "Audio output: not started yet (starts with your first click)";
     int rate = std::max(1, g_rate.load());
-    return std::string("AAudio ") + (g_exclusive ? "exclusive" : "shared") + ", " + std::to_string(rate) + " Hz, buffer " +
+    return std::string("AAudio shared, ") + std::to_string(rate) + " Hz, buffer " +
         std::to_string(g_bufferFrames.load()) + " frames (" + std::to_string(g_bufferFrames.load() * 1000.0 / rate).substr(0, 4) + " ms)";
 }
 #else
