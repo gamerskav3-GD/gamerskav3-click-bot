@@ -16,7 +16,7 @@ GCB Mobile brings clickpack sounds to Android, with support for normal gameplay 
 
 - Developer: Gamerskav3
 - Clickpack Database: [ZCB Clickpack Database](https://github.com/zeozeozeo/clickpack-db) by zeozeozeo.
-
+- borrowed a little code from zcb live/addapted it
 ## Made for
 
 Mobile players, high-CPS enjoyers, and people who just can't get enough of click sounds.
