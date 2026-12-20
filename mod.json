@@ -8,6 +8,7 @@
     "name": "GCB Mobile",
     "developer": "gamerskav3",
     "description": "Smooth click sounds for Geometry Dash on Android. Clickpack support for normal gameplay and click bots.",
+    "tags": ["enhancement", "offline"],
     "links": {
         "source": "https://github.com/gamerskav3-GD/gamerskav3-click-bot/tree/main"
     },
