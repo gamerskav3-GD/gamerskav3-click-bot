@@ -82,13 +82,10 @@ static void draw() {
     }
     clampBtn();
 
-    // the round floating button, drawn on top of everything (touches are handled in the hook below)
+        // the floating button is only the logo image (resources/logo.png)
     auto* list = ImGui::GetForegroundDrawList();
     float r = btnRadius();
-    list->AddCircleFilled(s_btnPos, r, IM_COL32(25, 25, 40, 215), 48);
-    list->AddCircle(s_btnPos, r, s_open ? IM_COL32(90, 220, 120, 255) : IM_COL32(255, 255, 255, 230), 48, 3.f);
 
-    // draw the GCB Mobile logo inside the circle (fallback to "GCB" text if texture missing)
     if (!s_logoTried) {
         s_logoTried = true;
         auto path = (Mod::get()->getResourcesDir() / "logo.png").string();
@@ -97,15 +94,11 @@ static void draw() {
         }
     }
     if (s_logoTex) {
-        float pad = r * 0.22f;
-        ImVec2 pmin = { s_btnPos.x - r + pad, s_btnPos.y - r + pad };
-        ImVec2 pmax = { s_btnPos.x + r - pad, s_btnPos.y + r - pad };
-        list->AddImage(s_logoTex, pmin, pmax, ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, 255));
-    } else {
-        auto textSize = ImGui::CalcTextSize("GCB");
-        list->AddText({ s_btnPos.x - textSize.x / 2, s_btnPos.y - textSize.y / 2 }, IM_COL32(255, 255, 255, 255), "GCB");
+        ImVec2 pmin = { s_btnPos.x - r, s_btnPos.y - r };
+        ImVec2 pmax = { s_btnPos.x + r, s_btnPos.y + r };
+        list->AddImage(s_logoTex, pmin, pmax, ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, s_open ? 255 : 230));
     }
-
+    
     if (!s_open) { s_menuRect = { 0, 0, 0, 0 }; return; }
 
     auto& io = ImGui::GetIO();
