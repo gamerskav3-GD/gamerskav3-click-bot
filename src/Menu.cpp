@@ -86,7 +86,7 @@ static void draw() {
     // draw the GCB Mobile logo inside the circle (fallback to "GCB" text if texture missing)
     if (!s_logoTried) {
         s_logoTried = true;
-        auto path = (Mod::get()->getResourcesDir() / "logo.png").string();
+        auto path = utils::string::pathToString(Mod::get()->getResourcesDir() / "logo.png");
         if (auto* tex = CCTextureCache::sharedTextureCache()->addImage(path.c_str(), false)) {
             s_logoTex = (ImTextureID)(intptr_t)tex->getName();
         }
@@ -131,7 +131,7 @@ static void draw() {
         s_packs.clear();
         std::error_code ec;
         for (auto const& entry : std::filesystem::directory_iterator(packRoot(), ec)) {
-            if (entry.is_directory(ec)) s_packs.push_back(entry.path().filename().string());
+            if (entry.is_directory(ec)) s_packs.push_back(utils::string::pathToString(entry.path().filename()));
         }
         std::sort(s_packs.begin(), s_packs.end());
     }
@@ -194,7 +194,7 @@ static void draw() {
             ImGui::Text("%d sounds loaded", soundCount());
             if (ImGui::Button("Reload")) reloadPack();
             ImGui::SameLine();
-            if (ImGui::Button("Open folder")) utils::file::openFolder(packRoot().string());
+            if (ImGui::Button("Open folder")) utils::file::openFolder(utils::string::pathToString(packRoot()));
             drawClickpackDb();
             ImGui::EndTabItem();
         }

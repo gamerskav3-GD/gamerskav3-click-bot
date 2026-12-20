@@ -21,7 +21,8 @@ static std::string normalize(fs::path const& path) {
 static SamplePtr decode(fs::path const& path) {
     auto system = FMODAudioEngine::sharedEngine()->m_system;
     FMOD::Sound* snd = nullptr;
-    auto pathString = utils::string::pathToString(path);\n    if (system->createSound(pathString.c_str(), FMOD_CREATESAMPLE | FMOD_LOOP_OFF, nullptr, &snd) != FMOD_OK || !snd) return nullptr;
+    auto pathString = utils::string::pathToString(path);
+    if (system->createSound(pathString.c_str(), FMOD_CREATESAMPLE | FMOD_LOOP_OFF, nullptr, &snd) != FMOD_OK || !snd) return nullptr;
 
     FMOD_SOUND_TYPE type;
     FMOD_SOUND_FORMAT format;
