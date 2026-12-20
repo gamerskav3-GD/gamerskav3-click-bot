@@ -1,3 +1,4 @@
+
 name: Build
 
 on:
@@ -37,6 +38,7 @@ jobs:
 
       - uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: given
           target: Android32
           combine: true
 
@@ -47,6 +49,7 @@ jobs:
 
       - uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: given
           target: Android64
           combine: true
 
