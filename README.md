@@ -21,4 +21,9 @@ GCB Mobile brings clickpack sounds to Android, with support for normal gameplay 
 
 Mobile players, high-CPS enjoyers, and people who just can't get enough of click sounds.
 
+
+## Inspiration
+
+Inspired by ZCB (zeozeozeo click bot).
+
 Happy clicking!
