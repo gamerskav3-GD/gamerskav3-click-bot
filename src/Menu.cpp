@@ -121,7 +121,7 @@ static void draw() {
 
        if (!s_logoTried) {
         s_logoTried = true;
-                s_logoTex = loadKeyedLogo(utils::string::pathToString(Mod::get()->getResourcesDir() / "logo.png"));
+        s_logoTex = loadKeyedLogo(std::string(CCFileUtils::get()->fullPathForFilename("logo.png"_spr, false)));
        }
     if (s_logoTex) {
         ImVec2 pmin = { s_btnPos.x - r, s_btnPos.y - r };
