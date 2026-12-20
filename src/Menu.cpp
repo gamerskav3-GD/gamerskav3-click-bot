@@ -6,6 +6,11 @@
 
 using namespace geode::prelude;
 
+static std::string pathToUtf8(std::filesystem::path const& path) {
+    auto value = path.u8string();
+    return std::string(reinterpret_cast<char const*>(value.data()), value.size());
+}
+
 static bool s_open = false;
 static ImVec2 s_btnPos = { -1, -1 };      // centre of the round button (frame coordinates, the pixel kind)
 static ImVec4 s_menuRect = { 0, 0, 0, 0 }; // x, y, width, height of the open menu (stored in x, y, z, w, because ImVec4 has no manners)
@@ -86,7 +91,7 @@ static void draw() {
     // draw the GCB Mobile logo inside the circle (fallback to "GCB" text if texture missing)
     if (!s_logoTried) {
         s_logoTried = true;
-        auto path = utils::string::pathToString(Mod::get()->getResourcesDir() / "logo.png");
+        auto path = (Mod::get()->getResourcesDir() / "logo.png").string();
         if (auto* tex = CCTextureCache::sharedTextureCache()->addImage(path.c_str(), false)) {
             s_logoTex = (ImTextureID)(intptr_t)tex->getName();
         }
@@ -131,7 +136,7 @@ static void draw() {
         s_packs.clear();
         std::error_code ec;
         for (auto const& entry : std::filesystem::directory_iterator(packRoot(), ec)) {
-            if (entry.is_directory(ec)) s_packs.push_back(utils::string::pathToString(entry.path().filename()));
+            if (entry.is_directory(ec)) s_packs.push_back(pathToUtf8(entry.path().filename()));
         }
         std::sort(s_packs.begin(), s_packs.end());
     }
@@ -194,7 +199,7 @@ static void draw() {
             ImGui::Text("%d sounds loaded", soundCount());
             if (ImGui::Button("Reload")) reloadPack();
             ImGui::SameLine();
-            if (ImGui::Button("Open folder")) utils::file::openFolder(utils::string::pathToString(packRoot()));
+            if (ImGui::Button("Open folder")) utils::file::openFolder(pathToUtf8(packRoot()));
             drawClickpackDb();
             ImGui::EndTabItem();
         }

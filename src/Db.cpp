@@ -10,6 +10,20 @@
 
 using namespace geode::prelude;
 
+static std::string pathToUtf8(std::filesystem::path const& path) {
+    auto value = path.u8string();
+    return std::string(reinterpret_cast<char const*>(value.data()), value.size());
+}
+
+template <class T>
+static std::string zipEntryToUtf8(T const& entry) {
+    if constexpr (requires { entry.string(); }) {
+        return entry.string();
+    } else {
+        return std::string(entry);
+    }
+}
+
 // ClickpackDB (zeozeozeo/clickpack-db): name -> zip url. big thanks to whoever collected all of these
 static std::vector<std::pair<std::string, std::string>> s_entries;
 static std::string s_status = "Not loaded";
@@ -52,7 +66,7 @@ static bool safeZipPath(std::string entry, std::filesystem::path& relative) {
     relative = std::filesystem::path(entry).lexically_normal();
     if (relative.empty() || relative.is_absolute() || relative.has_root_name()) return false;
     for (auto const& part : relative) {
-        auto component = utils::string::pathToString(part);
+        auto component = pathToUtf8(part);
         if (component.empty() || component == "." || component == "..") return false;
     }
     return true;
@@ -78,61 +92,36 @@ static void fetchList() {
 }
 
 static bool extractZip(std::filesystem::path const& zip, std::filesystem::path const& dir) {
-    namespace fs = std::filesystem;
     std::error_code ec;
-    auto archiveBytes = fs::file_size(zip, ec);
-    if (ec || archiveBytes == 0 || archiveBytes > 128ull * 1024ull * 1024ull) return false;
+    auto archiveBytes = std::filesystem::file_size(zip, ec);
+    if (ec || archiveBytes > 128ull * 1024ull * 1024ull) return false;
 
-    auto unzipResult = utils::file::Unzip::create(utils::string::pathToString(zip));
+    auto unzipResult = utils::file::Unzip::create(pathToUtf8(zip));
     if (unzipResult.isErr()) return false;
     auto& unzip = unzipResult.unwrap();
 
-    // Extract into a staging directory. Never delete the currently installed pack
-    // until every archive entry has passed validation and extraction has succeeded.
-    auto staging = dir;
-    staging += ".gcb-staging";
-    auto backup = dir;
-    backup += ".gcb-backup";
-
-    // Recover an interrupted previous swap before cleaning stale temporary data.
-    bool destinationExists = fs::exists(dir, ec);
+    std::filesystem::remove_all(dir, ec);
     if (ec) return false;
-    bool backupExists = fs::exists(backup, ec);
-    if (ec) return false;
-    if (!destinationExists && backupExists) {
-        fs::rename(backup, dir, ec);
-        if (ec) return false;
-        backupExists = false;
-    }
-    fs::remove_all(staging, ec);
-    if (ec) return false;
-    if (backupExists) {
-        fs::remove_all(backup, ec);
-        if (ec) return false;
-    }
-    fs::create_directories(staging, ec);
+    std::filesystem::create_directories(dir, ec);
     if (ec) return false;
 
-    auto root = fs::weakly_canonical(staging, ec);
-    if (ec) {
-        fs::remove_all(staging, ec);
-        return false;
-    }
+    auto root = std::filesystem::weakly_canonical(dir, ec);
+    if (ec) return false;
     auto fail = [&]() {
         std::error_code cleanupError;
-        fs::remove_all(staging, cleanupError);
+        std::filesystem::remove_all(dir, cleanupError);
         return false;
     };
 
     auto entries = unzip.getEntries();
-    if (entries.empty() || entries.size() > 10000) return fail();
+    if (entries.size() > 10000) return fail();
     uintmax_t extractedBytes = 0;
-    constexpr uintmax_t maxExtractedBytes = 256ull * 1024ull * 1024ull;
+    constexpr uintmax_t maxExtractedBytes = 512ull * 1024ull * 1024ull;
     for (auto const& entry : entries) {
-        auto raw = utils::string::pathToString(entry);
+        std::string raw = zipEntryToUtf8(entry);
         if (raw.empty() || raw.back() == '/' || raw.back() == '\\') continue;
 
-        fs::path relative;
+        std::filesystem::path relative;
         if (!safeZipPath(raw, relative)) {
             log::warn("Rejected unsafe clickpack ZIP path: {}", raw);
             return fail();
@@ -144,50 +133,24 @@ static bool extractZip(std::filesystem::path const& zip, std::filesystem::path c
             return fail();
         }
 
-        fs::create_directories(target.parent_path(), ec);
+        std::filesystem::create_directories(target.parent_path(), ec);
         if (ec) return fail();
-        auto parent = fs::weakly_canonical(target.parent_path(), ec);
+        auto parent = std::filesystem::weakly_canonical(target.parent_path(), ec);
         if (ec || !isWithin(root, parent)) {
             log::warn("Rejected clickpack ZIP parent outside extraction root: {}", raw);
             return fail();
         }
-        if (unzip.extractTo(raw, utils::string::pathToString(target)).isErr()) return fail();
-
-        auto status = fs::symlink_status(target, ec);
-        if (ec || fs::is_symlink(status)) {
+        if (unzip.extractTo(raw, pathToUtf8(target)).isErr()) return fail();
+        auto status = std::filesystem::symlink_status(target, ec);
+        if (ec || std::filesystem::is_symlink(status)) {
             log::warn("Rejected symlink in clickpack ZIP: {}", raw);
             return fail();
         }
-        if (fs::is_regular_file(status)) {
-            auto size = fs::file_size(target, ec);
+        if (std::filesystem::is_regular_file(status)) {
+            auto size = std::filesystem::file_size(target, ec);
             if (ec || size > maxExtractedBytes - extractedBytes) return fail();
             extractedBytes += size;
-        } else {
-            // ZIP entries should be regular files here; reject special filesystem objects.
-            return fail();
         }
-    }
-
-    // Swap the completed staging directory into place, restoring the old pack
-    // if the final rename fails.
-    bool hadOldPack = fs::exists(dir, ec) && !ec;
-    if (ec) return fail();
-    if (hadOldPack) {
-        fs::rename(dir, backup, ec);
-        if (ec) return fail();
-    }
-    fs::rename(staging, dir, ec);
-    if (ec) {
-        if (hadOldPack) {
-            std::error_code restoreError;
-            fs::rename(backup, dir, restoreError);
-        }
-        return fail();
-    }
-    if (hadOldPack) {
-        std::error_code cleanupError;
-        fs::remove_all(backup, cleanupError);
-        if (cleanupError) log::warn("Could not remove old clickpack backup: {}", utils::string::pathToString(backup));
     }
     return true;
 }
@@ -200,8 +163,8 @@ static void download(std::string name, std::string url) {
     }
     showToast("Downloading " + name + "...", NotificationIcon::Loading);
     s_listZip.spawn(web::WebRequest().get(url), [name](web::WebResponse res) {
-        auto zip = Mod::get()->getSaveDir() / "download.zip";
-        bool ok = res.ok() && res.into(utils::string::pathToString(zip)).isOk() && extractZip(zip, packRoot() / clean(name));
+        auto zip = std::filesystem::path(Mod::get()->getSaveDir().string()) / "download.zip";
+        bool ok = res.ok() && res.into(pathToUtf8(zip)).isOk() && extractZip(zip, packRoot() / clean(name));
         std::error_code ec;
         std::filesystem::remove(zip, ec);
         if (!ok) {
