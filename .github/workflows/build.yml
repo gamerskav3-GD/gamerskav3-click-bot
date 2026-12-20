@@ -117,10 +117,21 @@ jobs:
           cp "$f32" out/gamerskav3.gcb.mobile.geode
           ./cli/geode package merge --zstd --optimize-pngs out/gamerskav3.gcb.mobile.geode "$f64"
 
-            - name: Extract the combined package
+                 - name: Extract the combined package
         run: |
           sudo apt-get update
           sudo apt-get install -y libarchive-tools
           rm -rf extracted
           mkdir -p extracted
           bsdtar -xf out/gamerskav3.gcb.mobile.geode -C extracted
+
+          {
+            echo "## Combined build finished (Android32 + Android64)"
+            echo ""
+            echo "Download \`gamerskav3.gcb.mobile.geode\` from **Artifacts** (not zipped), or the unpacked tree from \`gamerskav3.gcb.mobile-extracted\`."
+            echo ""
+            echo "### Extracted contents"
+            echo '```'
+            (cd extracted && find . -type f -printf '%10s  %p\n' | sort -k2)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
